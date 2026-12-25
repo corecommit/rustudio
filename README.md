@@ -89,7 +89,10 @@ Download the latest build from the
 
 - **Linux (x86_64 & ARM64):** extract the archive for your architecture and run `./install.sh`. It installs
   into `~/.local` and adds rustudio to your app launcher. Run it again from a
-  newer archive to upgrade; `./install.sh --uninstall` removes it.
+  newer archive to upgrade; `./install.sh --uninstall` removes it. An
+  `AppImage` (`rustudio-linux-*.AppImage`, run it directly) and an Arch
+  package (`rustudio-<version>-1-<arch>.pkg.tar.zst`, install with
+  `pacman -U`) are published alongside the archive.
 - **Windows (x64):** extract the ZIP and double-click `install.cmd` (no admin
   rights needed), or run `rustudio.exe` directly as a portable copy.
   `uninstall.cmd` in the install folder removes it.
