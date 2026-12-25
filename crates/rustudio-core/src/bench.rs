@@ -415,6 +415,7 @@ pub fn take_sections() -> Vec<(&'static str, f64, u64)> {
 
 /// CPU time this thread has used, in ms (not the time it waited for a core:
 /// on a busy machine frame times stretch, this much less so).
+#[allow(unreachable_code)] // trailing 0.0 is reachable on unix/windows fallthrough paths
 pub(crate) fn thread_cpu_ms() -> f64 {
     #[cfg(unix)]
     {

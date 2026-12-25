@@ -911,12 +911,6 @@ impl Physics {
         self.hums.by_model.insert(model, HumBody { body, root, parts: list, ctl: None, seat: None, seat_local: rp::Pose::IDENTITY, anchored: false, remote_owned: false, shown: None, lvl: 1, debounce: 0, rose: false, hold: None, span: 1, ref_v: None, hits: Vec::new(), lambda: HashMap::default(), sig: sig_hash, solve0: None, arb: [0, 0], gravity_override: None });
     }
 
-    /// What a character's body depends on besides its pose: each part's
-    /// size, shape, mesh (and whether it has loaded), mass and Massless.
-    fn humanoid_sig(doc: &Document, root: Ref, parts: &[(Ref, Xform)]) -> u64 {
-        Self::humanoid_sig_with(doc, root, parts, None)
-    }
-
     fn humanoid_sig_with(
         doc: &Document,
         root: Ref,

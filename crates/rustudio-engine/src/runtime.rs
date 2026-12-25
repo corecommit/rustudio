@@ -2308,6 +2308,7 @@ impl Drop for Runtime {
 /// a large share of tight Luau loops.) Luau supports setting it from another
 /// thread; Roblox arms its script timeout the same way.
 mod interrupt_watchdog {
+    #[cfg(not(target_arch = "wasm32"))]
     use std::sync::Mutex;
     use mlua::ffi;
     type Proc = unsafe extern "C-unwind" fn(*mut ffi::lua_State, std::ffi::c_int);

@@ -858,6 +858,7 @@ fn call_inner(lua: &Lua, name: &str, this: Ref, args: &MultiValue) -> mlua::Resu
 /// `IsR15` (BoolValue), `Body Colors` (BodyColors), R15 scale `NumberValue`s,
 /// and all worn `Accessory` / `Shirt` / `Pants` / `Shirt Graphic` / `face` /
 /// `Mesh` / `R15ArtistIntent` / `R6` instances.
+#[allow(unused_mut)] // reassigned in the non-wasm32 avatar fetch below
 fn character_appearance_model(lua: &Lua, uid: u64) -> mlua::Result<Ref> {
     use rbx_dom_weak::types::{BrickColor, Color3};
     use rbx_dom_weak::{ustr, InstanceBuilder};

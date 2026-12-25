@@ -254,13 +254,13 @@ pub fn get(source: &str, level: u8) -> Option<Arc<Vec<u8>>> {
             // A failed compile (or Luau's error bytecode, first byte 0) goes
             // the usual way, for the usual message.
             let b = compile_source(source, level).ok().filter(|b| b.first().is_some_and(|v| *v != 0))?;
-            if let Some(file) = file {
+            if let Some(_file) = file {
                 let _ = std::fs::create_dir_all(dir());
                 #[cfg(not(target_arch = "wasm32"))]
                 {
-                    let tmp = file.with_extension(format!("tmp{}", std::process::id()));
+                    let tmp = _file.with_extension(format!("tmp{}", std::process::id()));
                     if std::fs::write(&tmp, &b).is_ok() {
-                        let _ = std::fs::rename(&tmp, &file);
+                        let _ = std::fs::rename(&tmp, &_file);
                     }
                 }
             }

@@ -1,4 +1,5 @@
 //! Shared diagnostics for authenticated and anonymous asset-delivery responses.
+#![allow(dead_code)]
 use serde_json::Value;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

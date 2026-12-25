@@ -3176,6 +3176,7 @@ pub fn public_prefetch(id: u64) -> Fetch {
     if !matches!(&result,Fetch::Pending){track_fetch(&key,&result);}
     result
 }
+#[allow(unreachable_code)] // the wasm32 block above returns unconditionally
 fn public_prefetch_inner(id: u64) -> Fetch {
     sync_place_context();
     if offline() {

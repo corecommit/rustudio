@@ -13570,11 +13570,11 @@ fn call_inner(lua: &Lua, name: &str, this: Ref, args: &MultiValue, domains: u16)
             one(inst_value(lua, description_from_user_id(lua, uid)?)?)
         }
         "GetHumanoidDescriptionFromOutfitId" => {
-            let oid = num(&arg(args, 1)).unwrap_or(-1.0);
+            let _oid = num(&arg(args, 1)).unwrap_or(-1.0);
             let r = create_any(lua, "HumanoidDescription")?;
             #[cfg(not(target_arch = "wasm32"))]
-            if oid >= 1.0 {
-                let outfit_id = oid as u64;
+            if _oid >= 1.0 {
+                let outfit_id = _oid as u64;
                 let worn = crate::runtime::outside_budget(lua, || {
                     let info = crate::runtime::domains::avatar::web::fetch_outfit_avatar_cached(outfit_id)?;
                     Some(WornDescription::from_info(&info))

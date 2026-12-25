@@ -398,9 +398,9 @@ pub fn adapter_vram_bytes(adapter: &wgpu::Adapter) -> Option<u64> {
             return (mb > 0).then_some(mb.saturating_mul(1024 * 1024));
         }
     }
-    let info = adapter.get_info();
+    let _info = adapter.get_info();
     #[cfg(any(target_os = "linux", target_os = "windows", target_os = "android", target_os = "freebsd"))]
-    if info.backend == wgpu::Backend::Vulkan {
+    if _info.backend == wgpu::Backend::Vulkan {
         // SAFETY: we only read the physical device's immutable memory heap
         // properties through the live wgpu-hal Vulkan adapter.
         if let Some(hal) = unsafe { adapter.as_hal::<wgpu::hal::api::Vulkan>() } {
@@ -425,7 +425,7 @@ pub fn adapter_vram_bytes(adapter: &wgpu::Adapter) -> Option<u64> {
         }
     }
     #[cfg(target_os = "windows")]
-    if info.backend == wgpu::Backend::Dx12 {
+    if _info.backend == wgpu::Backend::Dx12 {
         // SAFETY: read-only DXGI adapter descriptor query through the live
         // wgpu-hal DX12 adapter.
         if let Some(hal) = unsafe { adapter.as_hal::<wgpu::hal::api::Dx12>() } {
@@ -437,8 +437,8 @@ pub fn adapter_vram_bytes(adapter: &wgpu::Adapter) -> Option<u64> {
         }
     }
     #[cfg(target_os = "linux")]
-    if !info.device_pci_bus_id.is_empty() {
-        let path = format!("/sys/bus/pci/devices/{}/mem_info_vram_total", info.device_pci_bus_id);
+    if !_info.device_pci_bus_id.is_empty() {
+        let path = format!("/sys/bus/pci/devices/{}/mem_info_vram_total", _info.device_pci_bus_id);
         if let Ok(text) = std::fs::read_to_string(path) {
             if let Ok(bytes) = text.trim().parse::<u64>() {
                 if bytes > 0 {
