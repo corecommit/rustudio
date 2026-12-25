@@ -6,7 +6,6 @@
 //! the server (`PlayWorker`) via zero-copy in-process `mpsc` channels and with
 //! the main UI thread via non-blocking command/mailbox channels.
 
-use std::collections::HashMap;
 use std::io;
 use std::sync::{
     mpsc::{self, Receiver, Sender, SyncSender},
@@ -16,10 +15,9 @@ use std::thread::{self, JoinHandle};
 use rustudio_core::time::{Duration, Instant};
 
 use egui::Rect;
-use rbx_dom_weak::types::Ref;
 use rustudio_core::log::LogLine;
 use rustudio_engine::{
-    gui::{GuiBox, GuiEvent},
+    gui::{GuiEvent},
     runtime::Side,
 };
 use rustudio_render::snapshot::{RenderSnapshot, SnapshotSource};

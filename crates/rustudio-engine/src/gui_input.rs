@@ -6002,9 +6002,6 @@ impl Gui {
                 egui::Event::Ime(egui::ImeEvent::Preedit { text, .. }) => {
                     self.ime_preedit = text.clone();
                 }
-                egui::Event::Ime(egui::ImeEvent::Disabled) => {
-                    self.ime_preedit.clear();
-                }
                 egui::Event::Ime(egui::ImeEvent::DeleteSurrounding {
                     before_chars,
                     after_chars,
@@ -6015,6 +6012,9 @@ impl Gui {
                     for _ in 0..(*after_chars).min(4096) {
                         actions.push(textbox::EditAction::Delete { word: false });
                     }
+                }
+                egui::Event::Ime(_) => {
+                    self.ime_preedit.clear();
                 }
                 egui::Event::Key { key, pressed: true, repeat, modifiers, .. } => {
                     if *repeat {
@@ -9128,7 +9128,7 @@ mod device_screen_tests {
             let mut out = ctx.run_ui(raw, |ui| {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE)
-                    .show_inside(ui, |ui| {
+                    .show(ui, |ui| {
                         let resp = ui.interact(rect, egui::Id::new("view"), egui::Sense::click_and_drag());
                         let mut painter = ui.painter().clone();
                         painter.set_clip_rect(rect);
@@ -9247,7 +9247,7 @@ mod device_screen_tests {
             let mut out = ctx.run_ui(raw, |ui| {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE)
-                    .show_inside(ui, |ui| {
+                    .show(ui, |ui| {
                         let resp = ui.interact(rect, egui::Id::new("view"), egui::Sense::click_and_drag());
                         let mut painter = ui.painter().clone();
                         painter.set_clip_rect(rect);

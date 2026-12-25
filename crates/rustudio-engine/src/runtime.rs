@@ -4180,7 +4180,7 @@ pub(crate) fn roblox_i64(n: f64) -> i64 {
 /// name mid-character); rustudio's properties hold UTF-8, so the bytes that
 /// aren't are left out (estimate: what is read back never grows past what
 /// was set, so a shorten-until-it-fits loop still ends).
-pub fn lua_text(s: &mlua::String) -> String {
+pub fn lua_text(s: &mlua::LuaString) -> String {
     let b = s.as_bytes();
     match std::str::from_utf8(&b) {
         Ok(t) => t.to_owned(),
@@ -4209,7 +4209,7 @@ fn property_text(bytes: &[u8]) -> Variant {
 }
 
 /// `lua_text` of what comes before the string's first NUL (`property_bytes`).
-fn lua_text_cut(s: &mlua::String) -> String {
+fn lua_text_cut(s: &mlua::LuaString) -> String {
     let b = s.as_bytes();
     let b = property_bytes(&b);
     match std::str::from_utf8(b) {
@@ -25044,7 +25044,7 @@ mod query_descendants_tests;
 /// src/plugin_host/api_history.rs): Changed for a property changed outside
 /// the script's own write.
 pub fn notify_prop_in(lua: &Lua, r: Ref, name: &str) {
-    let Ok(mut w) = world(lua) else { return };
+    let Ok(w) = world(lua) else { return };
     let root = w.d().dom.root_ref();
     if !w.listening.contains(&r) && !w.listening.contains(&root) {
         return;

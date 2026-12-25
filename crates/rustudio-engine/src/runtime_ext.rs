@@ -1700,7 +1700,7 @@ fn refs_in(v: &Value) -> Vec<Ref> {
     }
 }
 
-fn vec3_value(lua: &Lua, v: Vec3) -> mlua::Result<Value> {
+fn vec3_value(_lua: &Lua, v: Vec3) -> mlua::Result<Value> {
     Ok(LVector3(v).into_value())
 }
 
@@ -4430,7 +4430,7 @@ pub(crate) fn nav_world(lua: &Lua, lo: Vec3, hi: Vec3) -> mlua::Result<crate::ru
     let voxels = Some(terrain_state(lua)?.map(|(_, v, (blo, bhi))| {
         let cell = |x: f32, up: bool| {
             let c = x / rustudio_core::terrain::VOXEL;
-            (if up { c.round() as i32 - 1 } else { c.round() as i32 })
+            if up { c.round() as i32 - 1 } else { c.round() as i32 }
         };
         let b = (
             [cell(blo.x, false), cell(blo.y, false), cell(blo.z, false)],
@@ -9694,7 +9694,7 @@ fn device_prop(lua: &Lua, r: Ref, class: &str, key: &str) -> mlua::Result<Option
         ("Camera", "HeadLocked") => stored_or(lua, r, key, |_| Ok(Value::Boolean(true))),
         ("Terrain", "Decoration") => stored_or(lua, r, key, |_| Ok(Value::Boolean(false))),
         ("Terrain", "GrassLength") => stored_or(lua, r, key, |_| Ok(Value::Number(0.7))),
-        ("Humanoid", "MoveDirection") => stored_or(lua, r, key, |l| {
+        ("Humanoid", "MoveDirection") => stored_or(lua, r, key, |_| {
             Ok(LVector3(Vec3::ZERO).into_value())
         }),
         // RootPart and the deprecated Torso share one getter in Studio
@@ -9747,7 +9747,6 @@ fn device_prop(lua: &Lua, r: Ref, class: &str, key: &str) -> mlua::Result<Option
             let d = w.d();
             let v = |k: &str| rustudio_render::scene::vec3_of(d.prop(r, k)).filter(|v| v.max_element() > 0.0);
             let s = v("MeshSize").or_else(|| v("InitialSize")).unwrap_or(Vec3::ZERO);
-            drop(d);
             drop(w);
             Ok(Some(vec3_value(lua, s)?))
         }
@@ -9810,7 +9809,7 @@ fn device_prop(lua: &Lua, r: Ref, class: &str, key: &str) -> mlua::Result<Option
         ("Workspace", "DistributedGameTime") => {
             Ok(Some(Value::Number(world(lua)?.distributed_game_time)))
         }
-        ("Humanoid", "CameraOffset") => stored_or(lua, r, key, |l| {
+        ("Humanoid", "CameraOffset") => stored_or(lua, r, key, |_| {
             Ok(LVector3(Vec3::ZERO).into_value())
         }),
         ("Humanoid", "SeatPart") => stored_or(lua, r, key, |_| Ok(Value::Nil)),
@@ -10238,7 +10237,7 @@ pub fn prop_get(lua: &Lua, r: Ref, class: &str, key: &str) -> mlua::Result<Optio
         return stored_or(lua, r, key, |_| Ok(Value::Boolean(false)));
     }
     if class == "Humanoid" && matches!(key, "WalkToPoint" | "TargetPoint") {
-        return stored_or(lua, r, key, |l| {
+        return stored_or(lua, r, key, |_| {
             Ok(LVector3(Vec3::ZERO).into_value())
         });
     }
@@ -11000,7 +10999,7 @@ pub(crate) fn cast_bytes_param(lua: &Lua, value: &Value, arg_idx: usize, warn_no
             _ => lua
                 .globals()
                 .get::<Function>("tostring")?
-                .call::<mlua::String>(other.clone())
+                .call::<mlua::LuaString>(other.clone())
                 .map(|s| s.as_bytes().to_vec())
                 .unwrap_or_default(),
         },

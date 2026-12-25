@@ -1543,7 +1543,7 @@ use egui::Rect;
 use rbx_dom_weak::types::Ref;
 use rustudio_core::{doc::{Document, Reader}, log::LogLine};
 use rustudio_engine::{
-    gui::{GuiBox, GuiEvent},
+    gui::{GuiEvent},
     runtime::{RunMode, Side},
 };
 use rustudio_render::{

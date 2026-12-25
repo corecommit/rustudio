@@ -10188,7 +10188,7 @@ impl Game {
                 // (what LoadCharacter waits for with immediate signals)
                 self.with_side(Side::Server, |rt, _, _| {
                     for (player, seq) in loads {
-                        rt.fire(player, "__rs_character_loaded", vec![Value::Integer(seq as i64)]);
+                        rt.fire(player, "__rs_character_loaded", vec![Value::Integer(seq as mlua::Integer)]);
                     }
                     rt.dispatch();
                 });

@@ -1285,7 +1285,7 @@ impl Mesh {
                 }
             }
         }
-        let mut own = |m: &mut Mesh, i: usize| -> (u64, u64, u64, u64) {
+        let own = |m: &mut Mesh, i: usize| -> (u64, u64, u64, u64) {
             let v = m.add_vertex(d.pos[i]);
             let n = m.normals.add(Normal { v: d.nrm[i], auto: false });
             let u = m.uvs.add(d.uv[i]);
@@ -1475,7 +1475,7 @@ fn none() -> mlua::Result<MultiValue> {
     Ok(MultiValue::new())
 }
 
-fn v3v(lua: &Lua, v: Vec3) -> mlua::Result<Value> {
+fn v3v(_lua: &Lua, v: Vec3) -> mlua::Result<Value> {
     Ok(LVector3(v).into_value())
 }
 

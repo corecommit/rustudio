@@ -1,11 +1,11 @@
 //! Shared drawing and input for the player and Studio's 3D view.
 
 use egui::{Color32, PointerButton, Pos2, Rect, Vec2};
-use glam::{Mat3, Vec3};
+use glam::Vec3;
 use rbx_dom_weak::types::{Ref, Variant};
 use rustudio_core::{math::Xform, mech};
 use rustudio_engine::theme;
-use rustudio_render::{render::{Frame, LineVertex, PartDraw, vf::Request}, scene};
+use rustudio_render::{render::{Frame, LineVertex, vf::Request}, scene};
 
 use crate::game::Game;
 
@@ -4829,7 +4829,7 @@ impl Game {
         }
     }
 
-    pub fn finish_view_gui(&mut self, ctx: &egui::Context, rect: Rect, dt: f32) {
+    pub fn finish_view_gui(&mut self, ctx: &egui::Context, _rect: Rect, dt: f32) {
         let has_pending = self.renderer.as_ref().is_some_and(|r| r.has_pending_frame());
         let step_dt = self.fixed_dt.unwrap_or(dt);
         // SurfaceGuis / BillboardGuis behind the world stay behind it (round 23).

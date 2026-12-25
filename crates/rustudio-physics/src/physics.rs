@@ -7034,7 +7034,6 @@ impl Physics {
                 .map(|a| a.body)
                 .collect()
         };
-        drop(touched);
         let mut same = 0u64;
         for a in self.asms.values_mut() {
             let Some(b) = self.world.bodies.get(a.body) else {

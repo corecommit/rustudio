@@ -1191,7 +1191,7 @@ impl SpatialGrid {
             return;
         }
         let in_unit: FxHashSet<Ref> = parts.iter().copied().collect();
-        let mut comp_of: FxHashMap<Ref, usize> = FxHashMap::default();
+        let comp_of: FxHashMap<Ref, usize> = FxHashMap::default();
         let mut comps: Vec<(usize, Vec<Ref>)> = Vec::new();
         let mut bfs = |start: Ref, seed_rank: usize, comp_of: &mut FxHashMap<Ref, usize>, comps: &mut Vec<(usize, Vec<Ref>)>| {
             if !in_unit.contains(&start) || comp_of.contains_key(&start) {

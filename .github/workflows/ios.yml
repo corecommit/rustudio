@@ -64,7 +64,7 @@ jobs:
             echo "$PLIST" | grep -q 'UIFileSharingEnabled'
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.target == 'simulator' && 'rustudio-ios-simulator' || 'rustudio-ios-ipa' }}
           path: ${{ inputs.target == 'simulator' && 'target/ios/rustudio-ios-sim.zip' || 'target/ios/rustudio-*-ios.ipa' }}
