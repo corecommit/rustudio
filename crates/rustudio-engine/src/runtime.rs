@@ -3967,9 +3967,11 @@ fn lower_prop_alias(class: &str, name: &str) -> Option<&'static str> {
 }
 
 /// A property the bundled reflection database does not know yet, resolved from
-/// `api-dump.json` (`rustudio_core::api::get()`). Only enums and plain
-/// primitive values are taken from the dump; complex `DataType` / `Class`
-/// properties require a reflection descriptor.
+/// `api-dump.json` (`rustudio_core::api::get()`). Enums, primitives, the
+/// datatypes and instances `rbx_types` can represent are taken from the dump,
+/// so a property added between 0.741 (the database's dump) and 0.750 (this
+/// repo's) routes to a real read/write instead of a stub. A datatype the
+/// variant enum has no item for is still left to the stub.
 fn dump_prop_desc<'a>(class: &str, name: &'a str) -> Option<(&'a str, DataType<'static>, bool)> {
     let api = rustudio_core::api::get()?;
     let (_, member) = api.lookup(class, name)?;
@@ -3995,8 +3997,53 @@ fn dump_prop_desc<'a>(class: &str, name: &'a str) -> Option<(&'a str, DataType<'
             };
             Some((name, DataType::Value(ty), read_only))
         }
+        "DataType" => Some((name, DataType::Value(dump_variant_type(ty_name)?), read_only)),
+        // (`Instance`- and subclass-typed: a reference the storage layer
+        // already keeps as `Variant::Ref`; `prop_value_class` checks the
+        // expected class on a write.)
+        "Class" => Some((name, DataType::Value(VariantType::Ref), read_only)),
         _ => None,
     }
+}
+
+/// The API dump's `DataType` name as the `VariantType` it is stored as
+/// (`Vector3`, `CFrame`, `NumberSequence`…). Names the variant enum has no
+/// item for (`NetAssetRef`, the dictionary-valued `Attributes`) are left out:
+/// a property of one keeps the stub's default rather than a wrong type.
+fn dump_variant_type(name: &str) -> Option<VariantType> {
+    Some(match name {
+        "Axes" => VariantType::Axes,
+        "BinaryString" => VariantType::BinaryString,
+        "BrickColor" => VariantType::BrickColor,
+        "CFrame" => VariantType::CFrame,
+        "Color3" => VariantType::Color3,
+        "Color3uint8" => VariantType::Color3uint8,
+        "ColorSequence" => VariantType::ColorSequence,
+        "Content" => VariantType::Content,
+        "ContentId" => VariantType::ContentId,
+        "Faces" => VariantType::Faces,
+        "Font" => VariantType::Font,
+        "MaterialColors" => VariantType::MaterialColors,
+        "NumberRange" => VariantType::NumberRange,
+        "NumberSequence" => VariantType::NumberSequence,
+        "OptionalCFrame" => VariantType::OptionalCFrame,
+        "PhysicalProperties" => VariantType::PhysicalProperties,
+        "Ray" => VariantType::Ray,
+        "Rect" => VariantType::Rect,
+        "Region3" => VariantType::Region3,
+        "Region3int16" => VariantType::Region3int16,
+        "SecurityCapabilities" => VariantType::SecurityCapabilities,
+        "SharedString" => VariantType::SharedString,
+        "Tags" => VariantType::Tags,
+        "UDim" => VariantType::UDim,
+        "UDim2" => VariantType::UDim2,
+        "UniqueId" => VariantType::UniqueId,
+        "Vector2" => VariantType::Vector2,
+        "Vector2int16" => VariantType::Vector2int16,
+        "Vector3" => VariantType::Vector3,
+        "Vector3int16" => VariantType::Vector3int16,
+        _ => return None,
+    })
 }
 fn validate_prop_changed_signal(lua: &Lua, r: Ref, class: &str, p: &str) -> mlua::Result<String> {
     if security::rule(class, p).is_some_and(|rule| !rule.not_scriptable) {
@@ -21864,6 +21911,79 @@ mod tests {
         ));
         let text = out.iter().map(|(_, s)| s.as_str()).collect::<Vec<_>>().join("\n");
         assert!(text.contains("prim-ok:true"), "{p_cls}.{p_prop}: {text}");
+    }
+
+    /// Datatype- and class-typed properties newer than the bundled reflection
+    /// database resolve from `api-dump.json` too: a Vector2 / CFrame / …
+    /// property keeps a written value (`dump_variant_type`), and an
+    /// instance-typed one routes as a reference.
+    #[test]
+    fn dump_only_datatype_and_class_properties_resolve_from_api_dump() {
+        let api = rustudio_core::api::get().expect("bundled api-dump.json");
+        let db = doc::db();
+        let in_db = |class: &str, prop: &str| {
+            db.classes
+                .get(class)
+                .is_some_and(|c| db.superclasses_iter(c).any(|cls| cls.properties.contains_key(prop)))
+        };
+        let value_for = |ty: &str| match ty {
+            "Vector2" => Some(("Vector2.new(2, 3)", "Vector2")),
+            "Vector3" => Some(("Vector3.new(1, 2, 3)", "Vector3")),
+            "CFrame" => Some(("CFrame.new(1, 2, 3)", "CFrame")),
+            "Color3" => Some(("Color3.new(0.25, 0.5, 0.75)", "Color3")),
+            "UDim2" => Some(("UDim2.new(1, 2, 3, 4)", "UDim2")),
+            _ => None,
+        };
+        let mut dt_case: Option<(String, String, &str, &str)> = None;
+        let mut class_case: Option<(String, String)> = None;
+        for class_name in &api.class_order {
+            let class = &api.classes[class_name];
+            if !class.creatable || security::has_create_restriction(class_name) {
+                continue;
+            }
+            for prop_name in &class.order {
+                let m = &class.members[prop_name];
+                if m.kind != rustudio_core::api::Kind::Property
+                    || m.security != "None"
+                    || in_db(class_name, prop_name)
+                {
+                    continue;
+                }
+                let Some((cat, ty)) = m.value_type.as_ref() else { continue };
+                if dt_case.is_none() && cat == "DataType" && !m.read_only {
+                    if let Some((val, lua_ty)) = value_for(ty) {
+                        dt_case = Some((class_name.clone(), prop_name.clone(), val, lua_ty));
+                    }
+                }
+                if class_case.is_none() && cat == "Class" {
+                    class_case = Some((class_name.clone(), prop_name.clone()));
+                }
+            }
+            if dt_case.is_some() && class_case.is_some() {
+                break;
+            }
+        }
+
+        let (d_cls, d_prop, d_val, d_ty) =
+            dt_case.expect("expected at least one dump-only datatype property");
+        assert!(matches!(prop_desc(&d_cls, &d_prop), Some((_, DataType::Value(_), false))));
+        let out = run(&format!(
+            r#"
+            local inst = Instance.new("{d_cls}")
+            inst.{d_prop} = {d_val}
+            assert(typeof(inst.{d_prop}) == "{d_ty}", typeof(inst.{d_prop}))
+            assert(inst.{d_prop} == {d_val}, tostring(inst.{d_prop}))
+            print("datatype-ok")
+            "#
+        ));
+        let text = out.iter().map(|(_, s)| s.as_str()).collect::<Vec<_>>().join("\n");
+        assert!(text.contains("datatype-ok"), "{d_cls}.{d_prop}: {text}");
+
+        let (c_cls, c_prop) = class_case.expect("expected at least one dump-only class property");
+        assert!(
+            matches!(prop_desc(&c_cls, &c_prop), Some((_, DataType::Value(VariantType::Ref), _))),
+            "{c_cls}.{c_prop} should route as a reference"
+        );
     }
 
     #[test]
