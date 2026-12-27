@@ -5665,6 +5665,18 @@ pub(crate) fn remove_tag(lua: &Lua, r: Ref, tag: &str) -> mlua::Result<()> {
 /// whose other keys are `"<Type> (tostring)"`; boolean keys error with
 /// "Invalid table key type used", and a table met again on its own path
 /// errors with "tables cannot be cyclic". Numbers are written like
+/// JavaScript's Number#toString without the exponent's `+`.
+pub(crate) fn json_encode(lua: &Lua, v: &Value) -> mlua::Result<String> {
+    let mut out = String::new();
+    let mut path = Vec::new();
+    json_write(lua, v, &mut out, &mut path, 1)?;
+    Ok(out)
+}
+
+fn json_number(n: f64, out: &mut String) {
+    json::write_json_number(n, out);
+}
+
 fn json_string(s: &[u8], out: &mut String) -> mlua::Result<()> {
     let text = std::str::from_utf8(s).map_err(|_| rt_err("Can't convert to JSON"))?;
     out.push('"');
