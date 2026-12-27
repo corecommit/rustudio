@@ -89,6 +89,20 @@ fn face_path(family_json: &str, weight: u32, italic: bool) -> Option<std::path::
     best.map(|(_, f)| f)
 }
 
+/// Bytes of the nearest local face of a family, for the Properties
+/// FontFace picker's per-entry previews (see `properties::font_preview_id`).
+pub(crate) fn face_bytes(family_json: &str, weight: u32, italic: bool) -> Option<Vec<u8>> {
+    let path = face_path(family_json, weight, italic)?;
+    #[cfg(target_arch = "wasm32")]
+    let bytes = {
+        let name = path.to_str()?;
+        rustudio_core::assets::read_studio_file(name).map(|b| b.as_ref().clone())
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let bytes = std::fs::read(&path).ok();
+    bytes
+}
+
 struct Measurer {
     defs: FontDefinitions,
     fonts: Fonts,

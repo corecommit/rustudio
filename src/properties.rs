@@ -1239,6 +1239,70 @@ fn studio_font_families() -> &'static Vec<String> {
     })
 }
 
+/// FontFace picker previews, as Studio's picker shows them: each entry's
+/// name is painted in its own face, not the editor UI face. The face is
+/// registered on the egui context on first use (like the GUI walk's
+/// `rbx:` faces) and used from the next pass; faces that cannot be loaded
+/// fall back to the UI face and are not retried this run. Off-screen rows
+/// are not registered until they scroll into view.
+struct FontPreviewCache {
+    failed: HashSet<String>,
+    queued: HashMap<String, u64>,
+}
+
+fn font_preview_id(ctx: &egui::Context, family_json: &str, weight: FontWeight, italic: bool, visible: bool) -> FontId {
+    let fallback = || FontId::proportional(FONT);
+    if !visible {
+        return fallback();
+    }
+    let family_json = rustudio_engine::font_enum::drawn_family(family_json);
+    let weight_u32 = match weight {
+        FontWeight::Thin => 100,
+        FontWeight::ExtraLight => 200,
+        FontWeight::Light => 300,
+        FontWeight::Medium => 500,
+        FontWeight::SemiBold => 600,
+        FontWeight::Bold => 700,
+        FontWeight::ExtraBold => 800,
+        FontWeight::Heavy => 900,
+        _ => 400,
+    };
+    let key = format!("preview:{family_json}:{weight_u32}:{italic}");
+    let family = egui::FontFamily::Name(key.clone().into());
+    if ctx.fonts(|fonts| fonts.definitions().families.contains_key(&family)) {
+        return FontId::new(FONT, family);
+    }
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<FontPreviewCache>> = std::sync::OnceLock::new();
+    let cache = CACHE.get_or_init(|| {
+        std::sync::Mutex::new(FontPreviewCache { failed: HashSet::new(), queued: HashMap::new() })
+    });
+    let generation = ctx.fonts(|fonts| fonts.font_atlas_generation());
+    {
+        let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
+        if cache.failed.contains(&key) || cache.queued.get(&key) == Some(&generation) {
+            return fallback();
+        }
+        cache.queued.insert(key.clone(), generation);
+    }
+    let Some(bytes) = crate::plugin_host::api::text::face_bytes(&family_json, weight_u32, italic)
+        .filter(|b| !b.is_empty())
+    else {
+        let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
+        cache.failed.insert(key);
+        cache.queued.remove(&key);
+        return fallback();
+    };
+    ctx.add_font(egui::epaint::text::FontInsert::new(
+        &key,
+        egui::FontData::from_owned(bytes),
+        vec![egui::epaint::text::InsertFontFamily {
+            family,
+            priority: egui::epaint::text::FontPriority::Highest,
+        }],
+    ));
+    fallback()
+}
+
 /// Sub-component mutation for multi-selection edits (matches Studio's per-component
 /// update in `UDimComponentItem`, `RectPropertyItem`, `FontPropertyItem`).
 #[derive(Clone, Debug)]
@@ -3546,7 +3610,14 @@ impl Editor {
                                             ui.painter().rect_filled(r, 0.0, bg);
                                         }
                                         let fg = if is_sel { row_sel_fg(text()) } else { text() };
-                                        ui.painter().text(Pos2::new(r.min.x + 6.0, r.center().y), egui::Align2::LEFT_CENTER, fam, FontId::proportional(FONT), fg);
+                                        let preview = font_preview_id(
+                                            ui.ctx(),
+                                            &format!("rbxasset://fonts/families/{fam}.json"),
+                                            FontWeight::Regular,
+                                            false,
+                                            r.intersects(ui.clip_rect()),
+                                        );
+                                        ui.painter().text(Pos2::new(r.min.x + 6.0, r.center().y), egui::Align2::LEFT_CENTER, fam, preview, fg);
                                         if is_sel && clicked_value {
                                             resp.scroll_to_me(Some(egui::Align::Center));
                                         }
@@ -3611,7 +3682,14 @@ impl Editor {
                                         ui.painter().rect_filled(r, 0.0, bg);
                                     }
                                     let fg = if is_sel { row_sel_fg(text()) } else { text() };
-                                    ui.painter().text(Pos2::new(r.min.x + 6.0, r.center().y), egui::Align2::LEFT_CENTER, *lbl, FontId::proportional(FONT), fg);
+                                    let preview = font_preview_id(
+                                        ui.ctx(),
+                                        &f.family,
+                                        *w,
+                                        matches!(f.style, FontStyle::Italic),
+                                        r.intersects(ui.clip_rect()),
+                                    );
+                                    ui.painter().text(Pos2::new(r.min.x + 6.0, r.center().y), egui::Align2::LEFT_CENTER, *lbl, preview, fg);
                                     if resp.clicked() {
                                         picked_w = Some(*w);
                                     }
@@ -3659,7 +3737,14 @@ impl Editor {
                                         ui.painter().rect_filled(r, 0.0, bg);
                                     }
                                     let fg = if is_sel { row_sel_fg(text()) } else { text() };
-                                    ui.painter().text(Pos2::new(r.min.x + 6.0, r.center().y), egui::Align2::LEFT_CENTER, *lbl, FontId::proportional(FONT), fg);
+                                    let preview = font_preview_id(
+                                        ui.ctx(),
+                                        &f.family,
+                                        f.weight,
+                                        matches!(*st, FontStyle::Italic),
+                                        r.intersects(ui.clip_rect()),
+                                    );
+                                    ui.painter().text(Pos2::new(r.min.x + 6.0, r.center().y), egui::Align2::LEFT_CENTER, *lbl, preview, fg);
                                     if resp.clicked() {
                                         picked_s = Some(*st);
                                     }
