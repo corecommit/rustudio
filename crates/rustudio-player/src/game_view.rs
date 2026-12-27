@@ -9420,6 +9420,7 @@ fn debounce_viewport_resize(
 #[cfg(test)]
 mod decal_tests {
     use super::*;
+    use rustudio_render::render::PartDraw;
 
     /// Through a SpecialMesh's own UVs a Decal shows its image once and a
     /// Texture repeats it. Only on a Head do the tiling's numbers count: a

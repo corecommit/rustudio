@@ -553,6 +553,11 @@ impl PcmCache {
         self.entries.len()
     }
 
+    #[cfg(test)]
+    fn remove(&mut self, id: &str) -> Option<Arc<Pcm>> {
+        self.entries.remove(id).map(|(p, _)| p)
+    }
+
     fn clear(&mut self) {
         self.entries.clear();
         self.entries.shrink_to_fit();
