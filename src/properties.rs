@@ -1288,8 +1288,8 @@ fn font_preview_id(ctx: &egui::Context, family_json: &str, weight: FontWeight, i
         .filter(|b| !b.is_empty())
     else {
         let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
-        cache.failed.insert(key);
         cache.queued.remove(&key);
+        cache.failed.insert(key);
         return fallback();
     };
     ctx.add_font(egui::epaint::text::FontInsert::new(
