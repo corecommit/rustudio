@@ -1,7 +1,7 @@
 //! Shared drawing and input for the player and Studio's 3D view.
 
 use egui::{Color32, PointerButton, Pos2, Rect, Vec2};
-use glam::{Mat3, Vec3};
+use glam::Vec3;
 use rbx_dom_weak::types::{Ref, Variant};
 use rustudio_core::{math::Xform, mech};
 use rustudio_engine::theme;
@@ -2086,7 +2086,6 @@ impl Game {
             // EditableMesh draw-space offset (mesh bounds center × visual scale).
             let mut skin_draw_offset = Vec3::ZERO;
             if let Some(asset) = &sp.mesh_asset {
-                waiting = true;
                 let sd = rustudio_core::bench::scope("sd_mesh_get");
                 // (a WrapDeformer's result shown in place of the part's mesh)
                 let shown = rustudio_engine::runtime::editable::shown_mesh(sp.r);
@@ -5196,6 +5195,7 @@ pub(crate) fn mobile_render_dpr_cap() -> Option<f32> {
     None
 }
 
+#[cfg(any(target_os = "ios", target_os = "android", test))]
 pub(crate) fn combine_render_dpr_cap(base_cap: Option<f32>, thermal_cap: Option<f32>) -> Option<f32> {
     match (base_cap, thermal_cap) {
         (Some(a), Some(b)) => Some(a.min(b)),
@@ -5230,6 +5230,7 @@ pub(crate) fn effective_render_ppp(
     ppp * cap_scale.min(res_scale)
 }
 
+#[cfg(test)]
 pub(crate) fn capped_render_ppp(ppp: f32, native_ppp: f32, max_native_dpr: Option<f32>) -> f32 {
     effective_render_ppp(ppp, native_ppp, max_native_dpr, 1.0)
 }

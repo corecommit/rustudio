@@ -133,7 +133,6 @@ pub struct Character {
     pub state_sim_gen: u64,
     /// A jump was asked for this step (Humanoid.Jump set by the controls).
     pub jump_request: bool,
-    landed_for: f32,
     last_speed: f32,
     /// Where the controller last put the HumanoidRootPart (a script moving
     /// it elsewhere teleports the character).
@@ -153,8 +152,6 @@ pub struct Character {
     client_sit: bool,
     /// What Studio's Humanoid controller knows of the body (round 22).
     pub shape: rustudio_physics::physics::HumShape,
-    /// The last frame was a floating mode (swim, climb, mover, seat).
-    hum_mode_left: bool,
     /// A wall the body was pushed into last frame (its outward normal):
     /// AutoRotate turns the body flush against it, as Studio's does.
     wall: Option<Vec3>,
@@ -405,7 +402,6 @@ struct PlayFrameInput {
     /// Per-client `(client_idx, HumFrameOut)` for every alive player character
     /// stepped this frame (0 entries in Run, 1 in Play Solo, up to N in multi-client).
     humanoids: Vec<(usize, hum_glue::HumFrameOut)>,
-    local_input_edge: bool,
     /// Fixed simulation: the simulation frames this rendered frame ran (None
     /// in a classic place; play_fixed_sim.rs).
     sim_frames: Option<u32>,
@@ -6553,7 +6549,6 @@ impl Game {
             state: State::Freefall,
             state_sim_gen,
             jump_request: false,
-            landed_for: 0.0,
             last_speed: -1.0,
             last_root: None,
             server_anchored: false,
@@ -6562,7 +6557,6 @@ impl Game {
             seat: None,
             client_sit: false,
             shape: hum_shape(&self.doc, m, root_lift),
-            hum_mode_left: false,
             pitch: 0.0,
             wall: None,
             seat_cooldown: 0.0,
@@ -7007,7 +7001,6 @@ impl Game {
             state: State::Freefall,
             state_sim_gen,
             jump_request: false,
-            landed_for: 0.0,
             last_speed: -1.0,
             last_root: Some(root_xf),
             server_anchored: false,
@@ -7016,7 +7009,6 @@ impl Game {
             seat: None,
             client_sit: false,
             shape: hum_shape(&self.doc, m, root_lift),
-            hum_mode_left: false,
             pitch: 0.0,
             wall: None,
             seat_cooldown: 0.0,
@@ -9833,7 +9825,7 @@ impl Game {
         let sc = rustudio_core::bench::scope("p3_physics_step");
         self.sync_touch_interest();
         let input = PlayFrameInput {
-            mode, dt, realtime, humanoids: hum_outs, local_input_edge: self.play_input_pose_due,
+            mode, dt, realtime, humanoids: hum_outs,
             sim_frames: None, earlier: StepResult::default(),
         };
         let s = self.play.as_mut().expect("playing");

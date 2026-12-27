@@ -72,7 +72,7 @@ pub fn trim_async() {
         // 0: none runs, 1: one runs, 2: one runs and another is wanted
         static RUNS: AtomicU8 = AtomicU8::new(0);
         let asked = |runs: u8| Some((runs + 1).min(2));
-        if RUNS.fetch_update(Ordering::AcqRel, Ordering::Acquire, asked).is_ok_and(|runs| runs > 0) {
+        if RUNS.try_update(Ordering::AcqRel, Ordering::Acquire, asked).is_ok_and(|runs| runs > 0) {
             return;
         }
         let spawned = std::thread::Builder::new()

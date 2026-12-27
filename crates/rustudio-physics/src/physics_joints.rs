@@ -599,7 +599,7 @@ use crate::solver::joints as solver_joints;
 use solver_joints::instance::Class as SClass;
 
 /// The last frame's connector descriptions (`studio_constraints`' change tracking).
-pub(super) struct SjCache {
+pub(crate) struct SjCache {
     sig: (u64, usize, usize),
     refs: Vec<Ref>,
     known: HashSet<Ref>,

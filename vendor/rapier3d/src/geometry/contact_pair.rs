@@ -547,6 +547,7 @@ impl ContactPair {
         }
     }
 
+    /// Returns true if any contact in this pair is currently active.
     pub fn has_any_active_contact(&self) -> bool {
         match &self.contacts {
             PairContacts::Rigid(rigid) => rigid.has_any_active_contact(),

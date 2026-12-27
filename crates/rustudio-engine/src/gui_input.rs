@@ -6106,9 +6106,6 @@ impl Gui {
                 egui::Event::Ime(egui::ImeEvent::Preedit { text, .. }) => {
                     self.ime_preedit = text.clone();
                 }
-                egui::Event::Ime(egui::ImeEvent::Disabled) => {
-                    self.ime_preedit.clear();
-                }
                 egui::Event::Ime(egui::ImeEvent::DeleteSurrounding {
                     before_chars,
                     after_chars,

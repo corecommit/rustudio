@@ -2898,6 +2898,7 @@ fn rounded_path_radii(rect: Rect, radii: [f32; 4]) -> Vec<(Pos2, egui::Vec2)> {
 }
 
 /// A rounded rectangle's deduplicated clockwise boundary with uniform radius.
+#[cfg(test)]
 fn rounded_path(rect: Rect, radius: f32) -> Vec<(Pos2, egui::Vec2)> {
     rounded_path_radii(rect, [radius; 4])
 }
@@ -3022,6 +3023,7 @@ fn fill_rounded_aa_mesh_radii(
 }
 
 /// Filled rounded rectangle with uniform radius and 1-pixel anti-aliased feathering.
+#[cfg(test)]
 fn fill_rounded_aa_mesh(
     rect: Rect,
     radius: f32,
@@ -3127,6 +3129,7 @@ fn stroke_rounded_aa_mesh_radii(
 }
 
 /// Anti-aliased closed ring around `rect` with uniform corner radius.
+#[cfg(test)]
 fn stroke_rounded_aa_mesh(
     rect: Rect,
     corner: Option<f32>,
@@ -3269,6 +3272,7 @@ fn stroke_band_radii(
     )
 }
 
+#[cfg(test)]
 fn stroke_band(
     rect: Rect,
     corner: f32,
@@ -3418,6 +3422,7 @@ fn rounded_quad_mesh_radii(
 }
 
 /// A textured quad with smooth anti-aliased rounded corners (an image under a UICorner).
+#[cfg(test)]
 fn rounded_quad_mesh(
     rect: Rect,
     uv: Rect,

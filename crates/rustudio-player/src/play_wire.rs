@@ -9,7 +9,7 @@ use rustudio_engine::runtime::{domains::players_chat::Outgoing as ChatLine, Remo
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
-pub(super) enum CallKind {
+pub(crate) enum CallKind {
     Event,
     Unreliable,
     Invoke(u64),
@@ -21,7 +21,7 @@ pub(super) enum CallKind {
 }
 
 #[derive(Serialize, Deserialize)]
-pub(super) struct Call {
+pub(crate) struct Call {
     pub inst: Ref,
     pub kind: CallKind,
     pub args: Vec<Xfer>,
@@ -51,7 +51,7 @@ impl Call {
 }
 
 #[derive(Serialize, Deserialize)]
-pub(super) enum Motion {
+pub(crate) enum Motion {
     Pose(Xform),
     Linear(Vec3),
     Angular(Vec3, bool),
@@ -59,7 +59,7 @@ pub(super) enum Motion {
 
 /// Steady-state client-owned Humanoid properties synced in `CharacterControl`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) struct HumanoidState {
+pub(crate) struct HumanoidState {
     pub walk_speed: Option<f32>,
     pub jump_power: Option<f32>,
     pub jump_height: Option<f32>,
@@ -77,7 +77,7 @@ pub(super) struct HumanoidState {
 
 /// Steady-state client character control envelope (diff-gated on Guest).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) struct CharacterState {
+pub(crate) struct CharacterState {
     #[serde(default)]
     pub character: Option<Ref>,
     pub workspace_gravity: Option<f32>,
@@ -93,7 +93,7 @@ pub(super) struct CharacterState {
 
 /// One-shot client character impulses/requests carried alongside `CharacterState`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub(super) struct CharacterImpulse {
+pub(crate) struct CharacterImpulse {
     pub jump: bool,
     pub forced_state: Option<String>,
     pub move_target: Option<[f32; 3]>,
@@ -130,7 +130,7 @@ impl CharacterImpulse {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) struct CharacterControl {
+pub(crate) struct CharacterControl {
     #[serde(default)]
     pub control_seq: u64,
     pub state: CharacterState,
@@ -139,14 +139,14 @@ pub(super) struct CharacterControl {
 
 /// Who authoritatively simulates the local player's character assembly.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(super) enum CharOwnerMode {
+pub(crate) enum CharOwnerMode {
     ClientOwned,
     ServerOwned,
 }
 
 /// Host -> Guest authoritative character ownership grant / teleport fence.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) struct CharacterGrant {
+pub(crate) struct CharacterGrant {
     pub character: Ref,
     pub root: Ref,
     pub epoch: u64,
@@ -161,7 +161,7 @@ pub(super) struct CharacterGrant {
 /// Host -> Guest server-authored velocity or impulse write on a ClientOwned
 /// character without snapping the client's position backward.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) enum ServerCharImpulse {
+pub(crate) enum ServerCharImpulse {
     SetLinearVelocity { character: Ref, vel: [f32; 3] },
     AddLinearVelocity { character: Ref, delta: [f32; 3] },
     SetAngularVelocity { character: Ref, vel: [f32; 3] },
@@ -170,7 +170,7 @@ pub(super) enum ServerCharImpulse {
 
 /// Guest -> Host authoritative physics sample for a ClientOwned character.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) struct CharacterPose {
+pub(crate) struct CharacterPose {
     pub character: Ref,
     pub epoch: u64,
     pub root_pose: Xform,
@@ -188,7 +188,7 @@ pub(super) struct CharacterPose {
 /// Guest -> Host touch edge between a ClientOwned character part and a
 /// replicated BasePart (wire refs only; client-only parts never cross).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) struct ClientTouchEdge {
+pub(crate) struct ClientTouchEdge {
     pub char_part: Ref,
     pub other_part: Ref,
     pub began: bool,
@@ -239,7 +239,7 @@ pub(in crate::play) enum GuestAction {
 }
 
 #[derive(Serialize, Deserialize)]
-pub(super) enum ToHost {
+pub(crate) enum ToHost {
     Simulated(Vec<super::bodies::State>),
     Predict(Vec<Ref>),
     Input(rustudio_engine::input_stream::InputFrame),
@@ -260,7 +260,7 @@ pub(super) enum ToHost {
 }
 
 #[derive(Serialize, Deserialize)]
-pub(super) struct Update {
+pub(crate) struct Update {
     pub simulation: Option<Box<super::simulation::Frame>>,
     pub lifecycle: Vec<(Ref, PlayerSignal, Ref)>,
     pub bodies: Vec<super::bodies::Grant>,
@@ -355,15 +355,15 @@ impl Update {
 }
 
 /// Places with more instances than this join in several snapshot frames.
-pub(super) const JOIN_CHUNK_INSTANCES: usize = 4096;
+pub(crate) const JOIN_CHUNK_INSTANCES: usize = 4096;
 /// A snapshot frame stops growing once its estimated plain size reaches
 /// this (a single larger instance, such as a big terrain grid, still goes).
-pub(super) const JOIN_CHUNK_MAX_PLAIN_BYTES: usize = 4 * 1024 * 1024;
+pub(crate) const JOIN_CHUNK_MAX_PLAIN_BYTES: usize = 4 * 1024 * 1024;
 /// Largest number of instances a guest accepts in its join snapshot.
 const MAX_BOOTSTRAP_INSTANCES: usize = 4_000_000;
 
 #[derive(Serialize, Deserialize)]
-pub(super) enum Change {
+pub(crate) enum Change {
     Create {
         id: Ref,
         parent: Ref,
@@ -410,7 +410,7 @@ const COMPRESS_FROM: usize = 64 * 1024;
 /// Largest frame a compressed one may expand to.
 const MAX_FRAME_BYTES: usize = 1024 * 1024 * 1024;
 
-pub(super) fn encode<T: Serialize>(value: &T) -> Result<Vec<u8>, String> {
+pub(crate) fn encode<T: Serialize>(value: &T) -> Result<Vec<u8>, String> {
     let plain = rmp_serde::to_vec(value).map_err(|e| format!("Cannot encode Play frame: {e}"))?;
     if plain.len() < COMPRESS_FROM {
         return Ok(plain);
@@ -427,12 +427,12 @@ pub(super) fn encode<T: Serialize>(value: &T) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-pub(super) fn decode<T: serde::de::DeserializeOwned>(data: &[u8]) -> Result<T, String> {
+pub(crate) fn decode<T: serde::de::DeserializeOwned>(data: &[u8]) -> Result<T, String> {
     decode_within(data, MAX_FRAME_BYTES)
 }
 
 /// Decodes a frame that may expand to at most `limit` bytes.
-pub(super) fn decode_within<T: serde::de::DeserializeOwned>(data: &[u8], limit: usize) -> Result<T, String> {
+pub(crate) fn decode_within<T: serde::de::DeserializeOwned>(data: &[u8], limit: usize) -> Result<T, String> {
     let plain;
     let data = match data.split_first() {
         Some((&COMPRESSED, z)) => {
@@ -454,7 +454,7 @@ pub(super) fn decode_within<T: serde::de::DeserializeOwned>(data: &[u8], limit: 
 }
 
 #[derive(Default)]
-pub(super) struct Publisher {
+pub(crate) struct Publisher {
     local: bool,
     // Child -> parent at the last publication. Only a tree edit needs
     // membership checks. Ordinary physics ticks touch changed properties.
@@ -784,7 +784,7 @@ const PLAY_EVENTS: [&str; 5] = ["Played", "Paused", "Resumed", "Stopped", "Chara
 /// its `Playing` changes and a `CharacterWrite` marker arrives ahead of the
 /// `Player.Character` property write, as a local client's does (REE
 /// tools/parity/expected/loopback/sound_replication.txt, character_write.txt).
-pub(super) fn insert_events(changes: &mut Vec<Change>, events: Vec<(Ref, &'static str)>) {
+pub(crate) fn insert_events(changes: &mut Vec<Change>, events: Vec<(Ref, &'static str)>) {
     if events.is_empty() {
         return;
     }
@@ -818,7 +818,7 @@ fn builder(id: Ref, class: String, name: String, props: Vec<(String, Variant)>) 
 
 /// A guest's join snapshot as it arrives, frame by frame, built straight
 /// into its DOM (parents before children, the root first).
-pub(super) struct BootstrapAcc {
+pub(crate) struct BootstrapAcc {
     title: String,
     dom: Option<WeakDom>,
 }
@@ -871,14 +871,14 @@ impl BootstrapAcc {
     }
 }
 
-pub(super) fn bootstrap(title: String, changes: Vec<Change>) -> Result<Document, String> {
+pub(crate) fn bootstrap(title: String, changes: Vec<Change>) -> Result<Document, String> {
     let mut acc = BootstrapAcc::new(title);
     acc.push(changes)?;
     acc.finish()
 }
 
 #[derive(Default)]
-pub(super) struct Delta {
+pub(crate) struct Delta {
     pub ops: Vec<RepOp>,
     pub cleared: Vec<(Ref, String)>,
     pub park_roots: Vec<Ref>,
@@ -970,7 +970,7 @@ fn set(
 /// in-process welcome document with a guest-local `terrain_store::Shared`, so
 /// the host and guest never mutate the same grid and incremental terrain
 /// patches apply cleanly.
-pub(super) fn materialize_local_terrain(d: &mut Document, terrain: &mut TerrainMirror) {
+pub(crate) fn materialize_local_terrain(d: &mut Document, terrain: &mut TerrainMirror) {
     terrain.0 = None;
     let smooth_key = rbx_dom_weak::ustr("SmoothGrid");
     let found: Option<(Ref, Arc<terrain_store::Shared>)> = d.dom.descendants().find_map(|inst| {
@@ -998,7 +998,7 @@ pub(super) fn materialize_local_terrain(d: &mut Document, terrain: &mut TerrainM
 /// The mirror and client share a guest-local grid. Materialize the base
 /// once, on the first patch, so static places keep their original blob.
 #[derive(Default)]
-pub(super) struct TerrainMirror(Option<(Ref, Arc<terrain_store::Shared>)>);
+pub(crate) struct TerrainMirror(Option<(Ref, Arc<terrain_store::Shared>)>);
 
 impl TerrainMirror {
     fn forget(&mut self, id: Ref) {
@@ -1037,7 +1037,7 @@ impl TerrainMirror {
     }
 }
 
-pub(super) fn apply(d: &mut Document, changes: Vec<Change>, terrain: &mut TerrainMirror) -> Result<Delta, String> {
+pub(crate) fn apply(d: &mut Document, changes: Vec<Change>, terrain: &mut TerrainMirror) -> Result<Delta, String> {
     let mut cleared = Vec::new();
     let mut departures = Vec::new();
     let mut park_roots = Vec::new();

@@ -229,7 +229,7 @@ fn remaining_budget(dir: &Path) -> io::Result<u64> {
 
 fn save_cached(path: &Path, hulls: &[Vec<Vec3>], budget: &AtomicU64) {
     let bytes = hulls.iter().fold(4, |n, h| n + 4 + 12 * h.len());
-    if bytes > MAX_CACHE_ENTRY || budget.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |left| {
+    if bytes > MAX_CACHE_ENTRY || budget.try_update(Ordering::Relaxed, Ordering::Relaxed, |left| {
         left.checked_sub(disk_charge(bytes as u64))
     }).is_err() {
         return;

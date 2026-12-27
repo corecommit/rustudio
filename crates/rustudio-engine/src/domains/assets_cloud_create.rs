@@ -8,12 +8,11 @@ use super::*;
 #[cfg(not(target_arch = "wasm32"))]
 use rustudio_account::cloud::AssetUploadRequest;
 #[cfg(not(target_arch = "wasm32"))]
-use rustudio_account::{AccountConfig, Client, CloudApi, Endpoints, Session};
+use rustudio_account::{AccountConfig, Client, CloudApi, Endpoints};
 use rustudio_core::assets::AssetRef;
 use std::sync::{
     atomic::{AtomicU64, Ordering},
     mpsc::{self, Receiver, TryRecvError},
-    Mutex,
 };
 
 static NEXT: AtomicU64 = AtomicU64::new(1);

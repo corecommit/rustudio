@@ -27,7 +27,7 @@ mod streams;
 #[path = "play_network_simulation.rs"]
 mod simulation;
 #[path = "play_wire.rs"]
-pub(super) mod wire;
+pub(crate) mod wire;
 use wire::{decode, decode_within, encode, Call, CallKind, Motion, ToHost, Update};
 
 /// Largest frame a guest may send, compressed or not; a compressed one may
@@ -58,7 +58,7 @@ pub(crate) enum Network {
     Guest(Guest),
 }
 
-pub(super) enum HostMsg {
+pub(crate) enum HostMsg {
     /// Direct in-process join handoff: transfers a COW-cloned filtered replica
     /// `Document` without serializing or walking 500k instances into `Change`s.
     WelcomeDoc {

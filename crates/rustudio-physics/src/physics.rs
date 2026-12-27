@@ -1875,7 +1875,6 @@ pub struct Physics {
     /// teleports.
     union_offsets: HashMap<rp::ColliderHandle, rp::Pose>,
     mesh_checked: Option<rustudio_core::time::Instant>,
-    controller: KinematicCharacterController,
     /// The Humanoid's body box mover (no steps, no snapping: the floor
     /// rays and the hip spring do that, as in Studio).
     hum_controller: KinematicCharacterController,
@@ -2304,20 +2303,6 @@ impl Physics {
             .workspace()
             .and_then(|w| f32_of(doc.prop(w, "Gravity")))
             .unwrap_or(mech::GRAVITY);
-        let controller = KinematicCharacterController {
-            up: rp::Vector::Y,
-            offset: CharacterLength::Absolute(mech::CHARACTER_HOVER),
-            slide: true,
-            autostep: Some(CharacterAutostep {
-                max_height: CharacterLength::Absolute(mech::CHARACTER_STEP_HEIGHT),
-                min_width: CharacterLength::Absolute(0.3),
-                include_dynamic_bodies: true,
-            }),
-            max_slope_climb_angle: mech::MAX_SLOPE_DEG.to_radians(),
-            min_slope_slide_angle: mech::MAX_SLOPE_DEG.to_radians(),
-            snap_to_ground: Some(CharacterLength::Absolute(0.5)),
-            ..Default::default()
-        };
         let hum_controller = KinematicCharacterController {
             up: rp::Vector::Y,
             offset: CharacterLength::Absolute(mech::HUMANOID_BOX_SKIN),
@@ -2375,7 +2360,6 @@ impl Physics {
             mesh_pending: HashMap::default(),
             union_offsets: HashMap::default(),
             mesh_checked: None,
-            controller,
             gravity,
             fluid_forces: false,
             air_density: mech::AIR_DENSITY_DEFAULT,
@@ -2662,20 +2646,6 @@ impl Physics {
             .workspace()
             .and_then(|w| f32_of(doc.prop(w, "Gravity")))
             .unwrap_or(mech::GRAVITY);
-        let controller = KinematicCharacterController {
-            up: rp::Vector::Y,
-            offset: CharacterLength::Absolute(mech::CHARACTER_HOVER),
-            slide: true,
-            autostep: Some(CharacterAutostep {
-                max_height: CharacterLength::Absolute(mech::CHARACTER_STEP_HEIGHT),
-                min_width: CharacterLength::Absolute(0.3),
-                include_dynamic_bodies: true,
-            }),
-            max_slope_climb_angle: mech::MAX_SLOPE_DEG.to_radians(),
-            min_slope_slide_angle: mech::MAX_SLOPE_DEG.to_radians(),
-            snap_to_ground: Some(CharacterLength::Absolute(0.5)),
-            ..Default::default()
-        };
         let hum_controller = KinematicCharacterController {
             up: rp::Vector::Y,
             offset: CharacterLength::Absolute(mech::HUMANOID_BOX_SKIN),
@@ -2738,7 +2708,6 @@ impl Physics {
             mesh_pending: HashMap::default(),
             union_offsets: HashMap::default(),
             mesh_checked: None,
-            controller,
             gravity,
             fluid_forces: false,
             air_density: mech::AIR_DENSITY_DEFAULT,
@@ -7080,7 +7049,7 @@ impl Physics {
                 .map(|a| a.body)
                 .collect()
         };
-        drop(touched);
+        let _ = touched;
         let mut same = 0u64;
         for a in self.asms.values_mut() {
             let Some(b) = self.world.bodies.get(a.body) else {

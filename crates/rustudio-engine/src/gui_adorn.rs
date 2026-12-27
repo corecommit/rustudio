@@ -23,7 +23,7 @@ const HANDLE_HIT_SLOP_MOUSE: f32 = 12.0;
 /// drawn in the most recent `Gui::draw_adornments` call, enabling synchronous
 /// frame-1 touch/click hit testing without giant bounding-box false positives.
 #[derive(Default)]
-pub(super) struct HandleAdornHits {
+pub(crate) struct HandleAdornHits {
     /// 2D screen segments `(a, b, half_width)` for `Handles` shafts/cones and
     /// `ArcHandles` ring polylines.
     segments: Vec<(Pos2, Pos2, f32)>,

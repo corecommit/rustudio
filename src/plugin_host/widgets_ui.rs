@@ -62,7 +62,7 @@ use serde::{Deserialize, Serialize};
 use crate::app::{Editor, Tab};
 use crate::game::Game;
 use rustudio_core::doc::Document;
-use rustudio_engine::gui::{Gui, GuiBox, GuiEvent, Roots};
+use rustudio_engine::gui::{Gui, GuiEvent, Roots};
 
 use super::ui_ribbon::Where;
 use super::{PluginId, UiKind};

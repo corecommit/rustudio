@@ -6,7 +6,6 @@
 //! the server (`PlayWorker`) via zero-copy in-process `mpsc` channels and with
 //! the main UI thread via non-blocking command/mailbox channels.
 
-use std::collections::HashMap;
 use std::io;
 use std::sync::{
     mpsc::{self, Receiver, Sender, SyncSender},
@@ -16,10 +15,9 @@ use std::thread::{self, JoinHandle};
 use rustudio_core::time::{Duration, Instant};
 
 use egui::Rect;
-use rbx_dom_weak::types::Ref;
 use rustudio_core::log::LogLine;
 use rustudio_engine::{
-    gui::{GuiBox, GuiEvent},
+    gui::GuiEvent,
     runtime::{ext, Side},
 };
 use rustudio_render::snapshot::{RenderSnapshot, SnapshotSource};
@@ -649,7 +647,7 @@ fn capture_client_frame(
 ) -> Option<ClientPublishedFrame> {
     game.play.as_ref()?;
     let (chat_on, topbar_inset) = game.play_topbar();
-    let (backpack_on, emotes_on, settings, reset_off) = game
+    let (backpack_on, _emotes_on, settings, reset_off) = game
         .with_play_side(Side::Client, |rt, _, _| {
             let (backpack_on, emotes_on) = rt.world_mut().map_or((true, true), |w| {
                 (!w.core_gui_off.contains("Backpack"), !w.core_gui_off.contains("EmotesMenu"))
@@ -669,7 +667,6 @@ fn capture_client_frame(
         chat_on,
         topbar_inset,
         backpack_on,
-        emotes_on,
         hotbar,
         status,
         settings,
@@ -1126,7 +1123,6 @@ fn run_client_thread(
                                         chat_on: true,
                                         topbar_inset: None,
                                         backpack_on: true,
-                                        emotes_on: true,
                                         hotbar: Default::default(),
                                         status: Default::default(),
                                         settings: None,
@@ -1562,7 +1558,6 @@ mod tests {
                 chat_on: true,
                 topbar_inset: None,
                 backpack_on: true,
-                emotes_on: true,
                 hotbar: Default::default(),
                 status: Default::default(),
                 settings: None,

@@ -1934,7 +1934,6 @@ unsafe extern "C-unwind" fn cframe_eq(l: *mut ffi::lua_State) -> c_int {
 /// fail `install_cframe`.
 struct NativeReg {
     lua: Lua,
-    ty: &'static str,
     mt: mlua::Table,
     getters: mlua::Table,
     methods: mlua::Table,
@@ -1942,10 +1941,9 @@ struct NativeReg {
 }
 
 impl NativeReg {
-    fn new(lua: &Lua, ty: &'static str) -> mlua::Result<Self> {
+    fn new(lua: &Lua, _ty: &'static str) -> mlua::Result<Self> {
         Ok(NativeReg {
             lua: lua.clone(),
-            ty,
             mt: lua.create_table()?,
             getters: lua.create_table()?,
             methods: lua.create_table()?,
@@ -3127,7 +3125,7 @@ pub fn install_constructors(lua: &Lua) -> mlua::Result<()> {
             continue;
         }
         let mut fns = Vec::new();
-        for pair in t.pairs::<mlua::String, Value>() {
+        for pair in t.pairs::<mlua::LuaString, Value>() {
             let (k, v) = pair?;
             if let Value::Function(f) = v {
                 fns.push((k, f));

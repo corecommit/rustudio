@@ -1425,10 +1425,10 @@ async fn run_web(
             let edit = match commands.try_recv() {
                 Ok(edit) => {
                     let est = edit.estimated_bytes();
-                    let _ = pending_edits.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+                    let _ = pending_edits.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
                         Some(n.saturating_sub(1))
                     });
-                    let _ = pending_bytes.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+                    let _ = pending_bytes.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
                         Some(n.saturating_sub(est))
                     });
                     edit
