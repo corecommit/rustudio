@@ -6171,6 +6171,14 @@ fn text_cell_on(
         return (initial.as_deref() != Some(text.as_str())).then_some(text);
     }
     let clicked_inside = pressed && pos.is_some_and(cell_hit);
+    // The galley and rect hit tests below are in layer coordinates, so
+    // they need the pointer mapped into this layer (it diverges from the
+    // raw global `pos` under a layer transform, e.g. keyboard lift or a
+    // floating panel). Comparing the global pos against layer rects
+    // missed the caret/drag on press, so the release-frame focus
+    // surrender below was not undone and the edit closed instead.
+    let pos_local = pos.map(|q| to_global.inverse() * q);
+    let press_origin_inside = p.ui.input(|i| i.pointer.press_origin()).is_some_and(|q| cell_hit(q));
     let was_dragging = props.drag.is_some();
     let n = text.chars().count();
     if props.select_all_pending {
@@ -6190,7 +6198,7 @@ fn text_cell_on(
             let char_at = |q: Pos2| {
                 usize::from(galley.cursor_from_pos(q - gpos + Vec2::new(galley.rect.left(), 0.0)).index).min(n)
             };
-            match (pos, props.drag) {
+            match (pos_local, props.drag) {
                 (Some(q), _) if pressed && (rect.contains(q) || v.contains(q)) => {
                     let c = char_at(q);
                     let (a, b) = match props.press_count {
@@ -6250,7 +6258,7 @@ fn text_cell_on(
     let out = te.show(&mut edit_ui);
     let resp = out.response.response.clone();
     if !mobile && sel.is_none() && pressed && frame_no > props.edit_open_frame {
-        if let Some(q) = pos.filter(|q| v.contains(*q) || resp.rect.contains(*q)) {
+        if let Some(q) = pos_local.filter(|q| v.contains(*q) || resp.rect.contains(*q)) {
             let c = usize::from(
                 out.galley
                     .cursor_from_pos(q - out.galley_pos + Vec2::new(out.galley.rect.left(), 0.0))
@@ -6286,10 +6294,19 @@ fn text_cell_on(
     let mouse_active = mouse_resp
         .as_ref()
         .is_some_and(|m| m.clicked() || m.is_pointer_button_down_on() || m.dragged() || m.drag_stopped());
+    // A release whose press started inside this cell is still this
+    // cell's click: keep focus even if the drag state above was missed
+    // (egui surrenders focus during the TextEdit on release when the
+    // overlay widget took the click, and only the re-request below
+    // undoes it).
+    let released_inside = !mobile
+        && press_origin_inside
+        && p.ui.input(|i| i.pointer.primary_released());
     let keep_focus = frame_no <= props.edit_open_frame + 1
         || props.select_all_pending
         || clicked_inside
         || was_dragging
+        || released_inside
         || mouse_active
         || crate::touch_text_menu::overlay_owns_pointer(&ctx, eid, pos);
     if keep_focus {
@@ -7449,6 +7466,128 @@ mod tests {
         let mut expected = initial.to_string();
         expected.insert(caret, '_');
         assert_eq!(committed.as_deref(), Some(expected.as_str()));
+    }
+
+    /// The same second click under a translated panel layer (keyboard
+    /// lift / floating panel): pointer positions are global while the
+    /// cell and galley are layer-local, so the caret hit test must map
+    /// the pos into the layer. Without that the press misses, no drag
+    /// is started, and the release-frame focus surrender closes the
+    /// edit instead of placing the caret («clicking again unselects»).
+    #[test]
+    fn text_cell_second_click_under_layer_transform_keeps_focus() {
+        let mut props = super::PropertiesState::default();
+        let ctx = egui::Context::default();
+        let key = "Name";
+        let initial = "MyLongPartName";
+        let eid = egui::Id::new(("prop_edit", key));
+        let cell_rect = egui::Rect::from_min_size(egui::pos2(120.0, 140.0), egui::vec2(180.0, 20.0));
+        let lift = egui::vec2(0.0, -100.0);
+
+        // Frame 1: opening click (modeled by clicked=true, as above).
+        let mut open_input = egui::RawInput::default();
+        open_input.time = Some(1.0);
+        ctx.run_ui(open_input, |ui| {
+            let mut p = super::Painter { ui, width: 300.0, x0: 0.0 };
+            assert!(super::text_cell_on(&mut props, 1, &mut p, key, cell_rect, initial, false, true).is_none());
+        })
+        .textures_delta
+        .clear();
+
+        // Frame 2: TextEdit renders under the shifted layer; cache layout.
+        let mut idle = egui::RawInput::default();
+        idle.time = Some(1.05);
+        ctx.run_ui(idle, |ui| {
+            ui.ctx().set_transform_layer(
+                ui.layer_id(),
+                egui::emath::TSTransform::from_translation(lift),
+            );
+            let mut p = super::Painter { ui, width: 300.0, x0: 0.0 };
+            assert!(super::text_cell_on(&mut props, 2, &mut p, key, cell_rect, initial, false, false).is_none());
+        })
+        .textures_delta
+        .clear();
+        let (_, galley, gpos, _) = props.edit_layout.clone().expect("edit_layout cached");
+        let target_idx = 6usize;
+        // Layer-local caret spot, then into global (pointer) coordinates.
+        let target_pos = gpos + galley.pos_from_cursor(egui::text::CCursor::new(target_idx)).center().to_vec2() + lift;
+
+        // Frame 3: press inside the highlighted box (global pos).
+        let mut press = egui::RawInput::default();
+        press.time = Some(1.15);
+        press.events.push(egui::Event::PointerMoved(target_pos));
+        press.events.push(egui::Event::PointerButton {
+            pos: target_pos,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        ctx.run_ui(press, |ui| {
+            ui.ctx().set_transform_layer(
+                ui.layer_id(),
+                egui::emath::TSTransform::from_translation(lift),
+            );
+            let mut p = super::Painter { ui, width: 300.0, x0: 0.0 };
+            assert!(super::text_cell_on(&mut props, 3, &mut p, key, cell_rect, initial, false, false).is_none());
+        })
+        .textures_delta
+        .clear();
+        assert!(props.editing.is_some(), "press inside lifted box must not close edit");
+
+        // Frame 4: release at the same spot — must not lose focus or commit.
+        let mut release = egui::RawInput::default();
+        release.time = Some(1.20);
+        release.events.push(egui::Event::PointerMoved(target_pos));
+        release.events.push(egui::Event::PointerButton {
+            pos: target_pos,
+            button: egui::PointerButton::Primary,
+            pressed: false,
+            modifiers: egui::Modifiers::NONE,
+        });
+        ctx.run_ui(release, |ui| {
+            ui.ctx().set_transform_layer(
+                ui.layer_id(),
+                egui::emath::TSTransform::from_translation(lift),
+            );
+            let mut p = super::Painter { ui, width: 300.0, x0: 0.0 };
+            let out = super::text_cell_on(&mut props, 4, &mut p, key, cell_rect, initial, false, false);
+            assert!(out.is_none(), "release inside lifted box must not commit/close edit");
+        })
+        .textures_delta
+        .clear();
+        assert!(props.editing.is_some(), "must remain in edit mode after release under layer transform");
+        assert!(ctx.memory(|m| m.has_focus(eid)), "TextEdit must keep focus after release under layer transform");
+
+        // Frame 5: still focused, and the caret collapsed near the clicked character.
+        let mut after = egui::RawInput::default();
+        after.time = Some(1.25);
+        after.events.push(egui::Event::PointerMoved(target_pos));
+        ctx.run_ui(after, |ui| {
+            ui.ctx().set_transform_layer(
+                ui.layer_id(),
+                egui::emath::TSTransform::from_translation(lift),
+            );
+            let mut p = super::Painter { ui, width: 300.0, x0: 0.0 };
+            assert!(super::text_cell_on(&mut props, 5, &mut p, key, cell_rect, initial, false, false).is_none());
+        })
+        .textures_delta
+        .clear();
+        assert!(props.editing.is_some(), "must remain in edit mode on following frame");
+        assert!(ctx.memory(|m| m.has_focus(eid)), "TextEdit must still be focused on following frame");
+        let range = egui::text_edit::TextEditState::load(&ctx, eid)
+            .and_then(|s| s.cursor.char_range())
+            .expect("TextEdit must have a cursor range");
+        let sorted = range.as_sorted_char_range();
+        assert_eq!(
+            usize::from(sorted.start),
+            usize::from(sorted.end),
+            "click inside lifted box must collapse selection to a caret"
+        );
+        let caret = usize::from(sorted.start);
+        assert!(
+            caret.abs_diff(target_idx) <= 1,
+            "caret should land near clicked index {target_idx}, got {caret}"
+        );
     }
 
     #[test]
