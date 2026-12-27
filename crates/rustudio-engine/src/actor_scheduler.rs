@@ -416,12 +416,6 @@ impl Listeners {
         orphaned
     }
 
-    pub(super) fn remove_inst(&mut self, r: Ref) {
-        if self.by_inst.remove(&r).is_some() {
-            self.by_event.retain(|(inst, _), _| *inst != r);
-        }
-    }
-
     pub(super) fn into_events(self) -> impl Iterator<Item = ((Ref, String), HashMap<Option<Ref>, u64>)> {
         self.by_event.into_iter()
     }

@@ -12,7 +12,7 @@ use std::hash::BuildHasher;
 type Spin = (Vec3, Vec3); // angular velocity, world center of mass
 
 #[derive(Default, Serialize, Deserialize)]
-pub(super) struct Frame {
+pub(crate) struct Frame {
     states: Vec<(Ref, Option<State>)>,
     velocities: Vec<(Ref, Option<Vec3>)>,
     spins: Vec<(Ref, Option<Spin>)>,

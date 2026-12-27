@@ -3288,6 +3288,14 @@ impl FilterRefs {
         }
     }
 
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        match self {
+            FilterRefs::Small(_, n) => *n as usize,
+            FilterRefs::Large(s) => s.len(),
+        }
+    }
+
     fn small_slice(&self) -> Option<&[Ref]> {
         match self {
             FilterRefs::Small(arr, n) => Some(&arr[..*n as usize]),
@@ -5657,58 +5665,6 @@ pub(crate) fn remove_tag(lua: &Lua, r: Ref, tag: &str) -> mlua::Result<()> {
 /// whose other keys are `"<Type> (tostring)"`; boolean keys error with
 /// "Invalid table key type used", and a table met again on its own path
 /// errors with "tables cannot be cyclic". Numbers are written like
-/// JavaScript's Number#toString without the exponent's `+`.
-pub(crate) fn json_encode(lua: &Lua, v: &Value) -> mlua::Result<String> {
-    let mut out = String::new();
-    let mut path = Vec::new();
-    json_write(lua, v, &mut out, &mut path, 1)?;
-    Ok(out)
-}
-
-fn json_number(n: f64, out: &mut String) {
-    json::write_json_number(n, out);
-}
-
-/// JavaScript's Number#toString (ECMA-262 Number::toString, radix 10) with
-/// the shortest round-trip digits; Studio leaves out the `+` of a positive
-/// exponent (`1e21`, not `1e+21`).
-pub(crate) fn js_number(n: f64) -> String {
-    if n == 0.0 {
-        return if n.is_sign_negative() { "-0".into() } else { "0".into() };
-    }
-    let sci = format!("{:e}", n.abs()); // shortest digits: "d.ddde±x"
-    let (mant, exp) = sci.split_once('e').unwrap_or((&sci, "0"));
-    let digits: String = mant.chars().filter(|c| *c != '.').collect();
-    let k = digits.len() as i32;
-    let e: i32 = exp.parse().unwrap_or(0);
-    let nexp = e + 1; // value = 0.digits × 10^nexp
-    let mut s = String::new();
-    if n < 0.0 {
-        s.push('-');
-    }
-    if k <= nexp && nexp <= 21 {
-        s.push_str(&digits);
-        s.extend(std::iter::repeat('0').take((nexp - k) as usize));
-    } else if 0 < nexp && nexp <= 21 {
-        s.push_str(&digits[..nexp as usize]);
-        s.push('.');
-        s.push_str(&digits[nexp as usize..]);
-    } else if -6 < nexp && nexp <= 0 {
-        s.push_str("0.");
-        s.extend(std::iter::repeat('0').take((-nexp) as usize));
-        s.push_str(&digits);
-    } else {
-        s.push_str(&digits[..1]);
-        if k > 1 {
-            s.push('.');
-            s.push_str(&digits[1..]);
-        }
-        s.push('e');
-        s.push_str(&(nexp - 1).to_string());
-    }
-    s
-}
-
 fn json_string(s: &[u8], out: &mut String) -> mlua::Result<()> {
     let text = std::str::from_utf8(s).map_err(|_| rt_err("Can't convert to JSON"))?;
     out.push('"');
@@ -6284,6 +6240,7 @@ pub fn sound_ev(lua: &Lua, r: Ref, cmd: SoundCmd, events: bool) -> mlua::Result<
     Ok(())
 }
 
+#[cfg(any(target_arch = "wasm32", test))]
 #[derive(Debug, PartialEq, Eq)]
 enum LoadedAssetBytes {
     Model(Vec<u8>),
@@ -6297,6 +6254,7 @@ enum LoadedAssetBytes {
 /// skip `.fbx` / `.png` source files first so Roblox's converted `.rbxm` (with
 /// real `rbxassetid://<meshId>` sub-meshes) is fetched when signed in, falling
 /// back to the ledger's `.fbx` only when offline or refused by Roblox.
+#[cfg(any(target_arch = "wasm32", test))]
 fn resolve_load_asset_bytes<F>(
     id: u64,
     local_only: Option<&[u8]>,
@@ -6337,6 +6295,7 @@ where
 
 /// InsertService:LoadAsset: a Model holding the asset's instances, from the
 /// local asset store (the offline Studio's ~/.local/share/rustudio/assets) or the asset cache.
+#[cfg(target_arch = "wasm32")]
 fn load_asset(lua: &Lua, id: u64) -> mlua::Result<Ref> {
     let local_only = rustudio_core::assets::local_only_asset_path(id)
         .and_then(|p| std::fs::read(p).ok());

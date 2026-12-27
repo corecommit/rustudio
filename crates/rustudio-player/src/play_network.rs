@@ -10163,7 +10163,7 @@ mod parallel_solo_parity_tests {
             doc.dom.get_by_ref_mut(sp).unwrap().properties.insert(ustr("AvatarJointUpgrade"), upgrade);
         });
         pair.wait_character();
-        let mut run = |pair: &mut LocalSoloPair, side: Side, code: &str, steps: usize| {
+        let run = |pair: &mut LocalSoloPair, side: Side, code: &str, steps: usize| {
             let game = if side == Side::Server { &mut pair.host } else { &mut pair.guest_game };
             assert_eq!(game.run_luau(side, &format!("{PARTS}{code}")), None);
             for _ in 0..steps {

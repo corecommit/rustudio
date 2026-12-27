@@ -1574,10 +1574,6 @@ impl Sched {
     fn timer_count(&self) -> usize {
         self.timer_map.len()
     }
-
-    fn child_wait_timer_count(&self) -> usize {
-        self.timer_map.values().filter(|t| t.child_wait.is_some()).count()
-    }
 }
 
 #[derive(Clone)]
@@ -2125,10 +2121,6 @@ pub struct Cache {
     fresh: Vec<Ref>,
     /// `slot` → per-instance weak-valued table (`event_name -> data`).
     sigs: Option<Table>,
-    /// Shared `{ __mode = "vs" }` metatable for per-instance signal tables.
-    sig_mt: Option<Table>,
-    /// The prelude's Signal methods (every event object's).
-    sig_methods: Option<Table>,
     /// bridge caches them: `Part.IsA == game.IsA`.
     methods: HashMap<(&'static str, &'static str), Function>,
     /// Rust methods that run as Lua instead (media's *Async ones yield a
@@ -14212,15 +14204,9 @@ impl Runtime {
         mt.raw_set("__mode", "v").map_err(|e| e.to_string())?;
         weak.set_metatable(Some(mt)).map_err(|e| e.to_string())?;
         let sigs = lua.create_table().map_err(|e| e.to_string())?;
-        let sig_mt = lua.create_table().map_err(|e| e.to_string())?;
-        // Luau's 's' mode shrinks sparse weak tables after collection. Each
-        // per-instance signal table uses this weak-valued metatable; `sigs`
-        // maps integer `slot` -> per-instance table and is cleared on slot eviction.
-        sig_mt.raw_set("__mode", "vs").map_err(|e| e.to_string())?;
         lua.set_app_data(Cache {
             weak: Some(weak),
             sigs: Some(sigs),
-            sig_mt: Some(sig_mt),
             ..Default::default()
         });
         lua.set_app_data(Budget::default());
@@ -22772,7 +22758,7 @@ mod tests {
         }
         let (waits, ticks) = {
             let s = rt.lua.app_data_ref::<Sched>().unwrap();
-            (s.child_waits.len(), s.child_wait_timer_count())
+            (s.child_waits.len(), s.timer_map.values().filter(|t| t.child_wait.is_some()).count())
         };
         let out = rt.leave().output;
         let warned = out.iter().filter(|(_, s)| s.starts_with("Infinite yield possible on 'Workspace:WaitForChild(\"Never\")'")).count();

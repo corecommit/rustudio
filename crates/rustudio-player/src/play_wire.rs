@@ -196,7 +196,7 @@ pub(crate) struct ClientTouchEdge {
 
 /// Guest world/UI interaction events forwarded to the host server.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(in crate::play) enum GuestAction {
+pub(crate) enum GuestAction {
     ClickDetector {
         det: Ref,
         event: String,

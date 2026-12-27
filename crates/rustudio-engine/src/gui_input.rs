@@ -8307,7 +8307,6 @@ mod surface_spec_tests {
             cam.pos = eye;
             assert_eq!(bits(spec.place_kept(&d, &cam, &mut geo)), bits(spec.place(&d, &cam)), "{eye}");
         }
-        cam.pos = Vec3::new(0.0, 0.0, -10.0);
         d.set_prop_live(part, ustr("CFrame"), Variant::CFrame(at(1.0)));
         d.set_prop_live(part, ustr("Size"), Variant::Vector3(Vector3::new(4.0, 2.0, 1.0)));
         d.reparent(&[sg], other);
@@ -9329,7 +9328,7 @@ mod device_screen_tests {
             let mut out = ctx.run_ui(raw, |ui| {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE)
-                    .show_inside(ui, |ui| {
+                    .show(ui, |ui| {
                         let resp = ui.interact(rect, egui::Id::new("view"), egui::Sense::click_and_drag());
                         let mut painter = ui.painter().clone();
                         painter.set_clip_rect(rect);
@@ -9448,7 +9447,7 @@ mod device_screen_tests {
             let mut out = ctx.run_ui(raw, |ui| {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE)
-                    .show_inside(ui, |ui| {
+                    .show(ui, |ui| {
                         let resp = ui.interact(rect, egui::Id::new("view"), egui::Sense::click_and_drag());
                         let mut painter = ui.painter().clone();
                         painter.set_clip_rect(rect);

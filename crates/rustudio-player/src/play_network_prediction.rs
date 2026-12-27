@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 const MAX_TARGETS: usize = 4096;
 
 #[derive(Serialize, Deserialize)]
-pub(super) struct Ack {
+pub(crate) struct Ack {
     frame: u64,
     motion: Vec<(Ref, Xform, Vec3, Vec3)>,
     controllers: Vec<(Ref, Humanoid, bool)>,

@@ -9,6 +9,10 @@ use super::*;
 use rustudio_account::cloud::AssetUploadRequest;
 #[cfg(not(target_arch = "wasm32"))]
 use rustudio_account::{AccountConfig, Client, CloudApi, Endpoints};
+#[cfg(test)]
+use rustudio_account::Session;
+#[cfg(test)]
+use std::sync::Mutex;
 use rustudio_core::assets::AssetRef;
 use std::sync::{
     atomic::{AtomicU64, Ordering},

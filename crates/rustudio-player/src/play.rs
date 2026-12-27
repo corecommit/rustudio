@@ -152,20 +152,11 @@ pub struct Character {
     client_sit: bool,
     /// What Studio's Humanoid controller knows of the body (round 22).
     pub shape: rustudio_physics::physics::HumShape,
-    /// A wall the body was pushed into last frame (its outward normal):
-    /// AutoRotate turns the body flush against it, as Studio's does.
-    wall: Option<Vec3>,
     /// The root's forward tilt (radians, negative = looking down): a
     /// swimming Humanoid lies flat (Studio's root looks down while it swims).
     pitch: f32,
     /// Seconds before it may sit again after leaving a seat.
     seat_cooldown: f32,
-    /// FallingDown / GettingUp / Ragdoll / Physics asked for by ChangeState.
-    forced: Option<State>,
-    /// Time in the forced state.
-    forced_for: f32,
-    /// Climbing / Swimming speed last reported (their events fire on change).
-    last_move_speed: f32,
     /// The ladder sensor's last result (hit normal) and the updates left
     /// before FindLadder runs again (see `ladder_interval`).
     ladder: Option<Vec3>,
@@ -6558,11 +6549,7 @@ impl Game {
             client_sit: false,
             shape: hum_shape(&self.doc, m, root_lift),
             pitch: 0.0,
-            wall: None,
             seat_cooldown: 0.0,
-            forced: None,
-            forced_for: 0.0,
-            last_move_speed: -1.0,
             ladder: None,
             ladder_wait: 0,
             dynamic: Default::default(),
@@ -7010,11 +6997,7 @@ impl Game {
             client_sit: false,
             shape: hum_shape(&self.doc, m, root_lift),
             pitch: 0.0,
-            wall: None,
             seat_cooldown: 0.0,
-            forced: None,
-            forced_for: 0.0,
-            last_move_speed: -1.0,
             ladder: None,
             ladder_wait: 0,
             dynamic: Default::default(),
@@ -13553,7 +13536,7 @@ mod client_start_order_tests {
         let _touch_guard = crate::game::TOUCH_VM_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut game = pad_game(Some("iphone_14"));
         let ctx = egui::Context::default();
-        let mut keys = |game: &mut Game, modifiers: egui::Modifiers| {
+        let keys = |game: &mut Game, modifiers: egui::Modifiers| {
             ctx.begin_pass(egui::RawInput { events: vec![egui::Event::ModifiersChanged(modifiers)], focused: true, ..Default::default() });
             game.game_keys(&ctx, true);
             ctx.end_pass().textures_delta.clear();
@@ -14967,7 +14950,7 @@ mod client_start_order_tests {
 mod character_weld_and_fall_tests {
     use crate::game::Game;
     use rbx_dom_weak::InstanceBuilder;
-    use rustudio_engine::runtime::{RunMode, Side};
+    use rustudio_engine::runtime::Side;
 
     fn tick(game: &mut Game, n: usize) {
         let ctx = egui::Context::default();
@@ -15206,7 +15189,7 @@ mod character_weld_and_fall_tests {
 mod spawn_script_order_tests {
     use crate::game::Game;
     use rbx_dom_weak::InstanceBuilder;
-    use rustudio_engine::runtime::{RunMode, Side};
+    use rustudio_engine::runtime::Side;
 
     /// Studio Play: on each spawn the client
     /// runs CharacterAdded, then the new ResetOnSpawn GUI's LocalScript, then the

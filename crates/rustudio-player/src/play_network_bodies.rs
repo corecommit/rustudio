@@ -325,7 +325,7 @@ struct BodyGrant {
 }
 
 #[derive(Clone, Serialize, Deserialize)]
-pub(super) struct Grant {
+pub(crate) struct Grant {
     id: Ref,
     members: Vec<Ref>,
     motion: Option<(u64, Vec3, Vec3)>,
@@ -342,7 +342,7 @@ struct BodySample {
 }
 
 #[derive(Clone, Serialize, Deserialize)]
-pub(super) struct State {
+pub(crate) struct State {
     id: Ref,
     epoch: u64,
     sample: Option<Sample>,

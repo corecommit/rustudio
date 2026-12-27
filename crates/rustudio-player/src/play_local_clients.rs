@@ -1374,6 +1374,7 @@ fn handle_cmd(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rbx_dom_weak::types::Ref;
 
     fn test_cfg() -> ClientInitCfg {
         ClientInitCfg {

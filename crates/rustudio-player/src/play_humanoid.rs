@@ -3279,7 +3279,7 @@ mod fallen_height_tests {
 #[cfg(test)]
 mod anchored_root_tests {
     use crate::game::Game;
-    use rustudio_engine::runtime::{RunMode, Side};
+    use rustudio_engine::runtime::Side;
 
     /// Studio 0.747: a server PivotTo of the player's character with its
     /// HumanoidRootPart Anchored stays where it was put (5 studs up, in
@@ -3810,7 +3810,7 @@ mod anchored_root_tests {
 #[cfg(test)]
 mod presim_mover_tests {
     use crate::game::Game;
-    use rustudio_engine::runtime::{RunMode, Side};
+    use rustudio_engine::runtime::Side;
 
     /// Studio (probe T26_presim_echo, Studio 2026-11-19): a client's LinearVelocity on
     /// its character, set in RunService.PreSimulation, is solved in that frame's world
@@ -3895,7 +3895,7 @@ mod presim_mover_tests {
 #[cfg(test)]
 mod script_moves_player_character_tests {
     use crate::game::Game;
-    use rustudio_engine::runtime::{RunMode, Side};
+    use rustudio_engine::runtime::Side;
 
     fn playing() -> (Game, egui::Context) {
         let mut game = Game::new(None);

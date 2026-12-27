@@ -60,18 +60,6 @@ fn kind_name(k: u64) -> &'static str {
     }
 }
 
-fn kind_letter(k: u64) -> &'static str {
-    match k {
-        K_VERTEX => "v",
-        K_NORMAL => "n",
-        K_COLOR => "c",
-        K_UV => "u",
-        K_FACE => "f",
-        K_BONE => "b",
-        _ => "?",
-    }
-}
-
 pub fn mk(kind: u64, slot: usize, gen: u32) -> u64 {
     (((gen as u64 - 1) * 8 + kind) << 32) | (slot as u64 + 1)
 }
@@ -1436,17 +1424,6 @@ fn ids_of(v: &Value) -> Vec<f64> {
     match v {
         Value::Table(t) => t.clone().sequence_values::<Value>().filter_map(Result::ok).map(|v| idv(&v)).collect(),
         _ => Vec::new(),
-    }
-}
-
-fn table_arg(v: &Value, name: &str, i: usize) -> mlua::Result<Table> {
-    match v {
-        Value::Table(t) => Ok(t.clone()),
-        Value::Nil => Err(rt_err(format!("Argument {i} missing or nil"))),
-        other => Err(rt_err(format!("Unable to cast {} to Array", lua_type_name(other)))).map_err(|e| {
-            let _ = name;
-            e
-        }),
     }
 }
 

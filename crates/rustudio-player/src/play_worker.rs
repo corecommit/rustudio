@@ -723,7 +723,7 @@ mod tests {
         let ctx = egui::Context::default();
         ctx.set_fonts(rustudio_engine::ti::build_font_definitions(&Default::default()));
         let rect = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0));
-        let mut frame = |game: &mut Game, events: Vec<egui::Event>| {
+        let frame = |game: &mut Game, events: Vec<egui::Event>| {
             let raw = egui::RawInput { screen_rect: Some(rect), events, ..Default::default() };
             ctx.run_ui(raw, |ui| game.game_menu(ui, rect)).textures_delta.clear();
         };
@@ -743,7 +743,7 @@ mod tests {
         game.play.as_mut().unwrap().game.menu.changed_at = None;
         frame(&mut game, Vec::new());
         let button = game.play.as_ref().unwrap().game.menu.rects["reset"].center();
-        let mut click = |game: &mut Game| {
+        let click = |game: &mut Game| {
             for pressed in [true, false] {
                 let press = egui::Event::PointerButton {
                     pos: button,

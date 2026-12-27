@@ -25,6 +25,8 @@ pub fn new_runtime() -> Result<Runtime, String> {
     Runtime::new()
 }
 
+use std::collections::HashSet;
+
 use rbx_dom_weak::types::Ref;
 use rustudio_core::{doc::Document, log::LogLine};
 use rustudio_engine::runtime::{RunMode, Runtime, Side};

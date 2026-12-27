@@ -553,10 +553,6 @@ impl PcmCache {
         self.entries.len()
     }
 
-    fn remove(&mut self, id: &str) -> Option<Arc<Pcm>> {
-        self.entries.remove(id).map(|(p, _)| p)
-    }
-
     fn clear(&mut self) {
         self.entries.clear();
         self.entries.shrink_to_fit();
@@ -571,6 +567,7 @@ impl PcmCache {
     /// Unused cached entries (`Arc::strong_count == 1`) are evicted oldest-first
     /// before touching actively playing/referenced sounds, keeping active and
     /// recently used cutscene audio intact instead of wiping the whole cache.
+    #[cfg(any(target_os = "ios", target_os = "android", test))]
     fn insert_bounded(&mut self, id: &str, p: Arc<Pcm>, max_entry: usize, max_total: usize) {
         let entry_bytes = p.bytes();
         if entry_bytes > max_entry {
@@ -1717,15 +1714,6 @@ fn unindex_wire_endpoints(
                 map.remove(&end);
             }
         }
-    }
-}
-
-trait MapMsg {
-    fn map_msg(self, show: bool) -> (Option<String>, bool);
-}
-impl MapMsg for (Option<String>, bool) {
-    fn map_msg(self, show: bool) -> (Option<String>, bool) {
-        (self.0.filter(|_| show), self.1)
     }
 }
 

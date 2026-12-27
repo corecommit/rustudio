@@ -6,7 +6,7 @@ use rustudio_engine::input_stream::{self, ActionValue, InputFrame};
 use rustudio_engine::runtime::domains::world::controls::{self, Kind, Val};
 use rustudio_engine::runtime::{BindKind, PlayPeer};
 
-pub(super) type Schemas = Vec<(Ref, Vec<(String, Kind, Val)>)>;
+pub(crate) type Schemas = Vec<(Ref, Vec<(String, Kind, Val)>)>;
 
 fn map_instance(value: &mut Val, refs: &rustudio_core::RefMap) {
     if let Val::Inst(r) = value {

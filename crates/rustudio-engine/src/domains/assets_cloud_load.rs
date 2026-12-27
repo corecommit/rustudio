@@ -22,6 +22,10 @@ fn is_model_source(bytes: &[u8]) -> bool {
     is_roblox_model(bytes) || rustudio_core::fbx::is_fbx(bytes)
 }
 
+/// The local source if it is a model, else the delivered bytes. (Used by
+/// the tests below; production resolves through
+/// `select_model_source_with_ledger`.)
+#[cfg(test)]
 pub fn select_model_source(
     local: Option<Vec<u8>>,
     delivered: impl FnOnce() -> Result<Vec<u8>, String>,

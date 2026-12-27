@@ -5,7 +5,7 @@ use glam::Vec3;
 use rbx_dom_weak::types::{Ref, Variant};
 use rustudio_core::{math::Xform, mech};
 use rustudio_engine::theme;
-use rustudio_render::{render::{Frame, LineVertex, PartDraw, vf::Request}, scene};
+use rustudio_render::{render::{Frame, LineVertex, vf::Request}, scene};
 
 use crate::game::Game;
 
